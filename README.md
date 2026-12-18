@@ -1,9 +1,9 @@
-# The Rook Assistant
+# Rookie
 
 The house agent and everything around it, as plugins that install onto a Rook hub like any other plugin.
 Rook core is the hub, its workers, caps, streams, jobs and the plugin format (PLAN.md: "Core only. Agents
-and Workbench are separate plans built on top"); it has no chat pane and no Rookie (PLAN.md P5, P11). The
-assistant is one thing built on top of it, kept in this repository under `assistant/` for now.
+and Workbench are separate plans built on top"); it has no chat pane and no Rookie (PLAN.md P5, P11). 
+Rookie is one assistant built on top of it, in its own repository; Rook core is https://github.com/Bake-Ware/rook.
 
 > "I think we still want to do an assistant, project that ties into Rook tightly, but it shouldn't be core
 > functionality." (Bake, 18 December 2026)
@@ -20,7 +20,7 @@ assistant is one thing built on top of it, kept in this repository under `assist
 Each plugin kept the name it had in core, so a hub that had it installed keeps its records, settings and data
 folder (`<data>/plugin-data/agents/memory.db` among them) when the assistant's copy replaces it.
 
-The mote's firmware still shows Rookie (`firmware/mote`, built from `assistant/plugins/agents/shell/rookie.js` by
+The mote's firmware still shows Rookie (`firmware/mote`, built from this repository's `plugins/agents/shell/rookie.js` by
 `firmware/mote/scripts/gen_rookie.js`) until it is reflashed without it.
 
 ## What it needs from core
@@ -43,19 +43,18 @@ Only core's public surface: caps at the hub, and the plugin library (`hub/rook_h
 - **Huddles**: a role mention goes to `agent.chat.send`; with the assistant installed, `@house` reaches the house
   agent.
 
-Core does not import from `assistant/`, does not ship it in `hub/rook_hub/defaults/`, and its tests do not need
-it.
+Core does not import from Rookie, does not ship it in `hub/rook_hub/defaults/`, and its tests do not need it.
 
 ## Installing it
 
-From the folders in a Rook checkout on the hub's machine, as any plugin is installed (PL4): by an agent through
+From the folders in a checkout of this repository on the hub's machine, as any plugin is installed (PL4): by an agent through
 MCP, or on Settings > Plugins. In this order:
 
 ```
-call worker=hub cap=plugin.install args={path: "<checkout>/assistant/plugins/agents"}
-call worker=hub cap=plugin.install args={path: "<checkout>/assistant/plugins/attention"}
-call worker=hub cap=plugin.install args={path: "<checkout>/assistant/plugins/speech"}
-call worker=hub cap=plugin.install args={path: "<checkout>/assistant/plugins/remote-voice"}
+call worker=hub cap=plugin.install args={path: "<rookie checkout>/plugins/agents"}
+call worker=hub cap=plugin.install args={path: "<rookie checkout>/plugins/attention"}
+call worker=hub cap=plugin.install args={path: "<rookie checkout>/plugins/speech"}
+call worker=hub cap=plugin.install args={path: "<rookie checkout>/plugins/remote-voice"}
 ```
 
 Then:
@@ -90,9 +89,9 @@ cap is refused. So while the old `agents` 0.7.1 is installed, the hub's start re
 `Plugin agent-runs 0.2.0 was not installed: Cap agent.skill is already served by plugin agents.`; `agent-runs`
 0.1.0 stays and loads, the old `agents` keeps serving `agent.skill`, and every other plugin loads. Nothing
 breaks. Once `agents` 0.8.0 (this folder's, which does not declare `agent.skill`) replaces it, the next start
-installs `agent-runs` 0.2.0, which serves it. `assistant/tests/test_assistant_plugins.py` walks this.
+installs `agent-runs` 0.2.0, which serves it. `tests/test_assistant_plugins.py` walks this.
 
-The steps, in order (not run by the pull request that made this):
+The steps, in order, for a hub that has the old built-in copies (nothing here has been run on a live hub):
 
 1. Back up the hub: `python -m rook_hub backup --data <data> --vault-key <key> --to <file>` (README.md).
 2. Update the hub's code to this commit and restart the hub. Check: `plugin.list` shows every plugin as before,
@@ -100,7 +99,7 @@ The steps, in order (not run by the pull request that made this):
 3. Discord and Telegram: `chat_agent` now defaults to blank. If this hub never set it, set it, or linked people's
    direct messages stop reaching the house agent:
    `setting.set {plugin: discord, key: chat_agent, value: house}` and the same for `telegram`.
-4. Install the assistant from the updated checkout, as above: `agents`, `attention`, `speech`, `remote-voice`.
+4. Install Rookie from a checkout of this repository, as above: `agents`, `attention`, `speech`, `remote-voice`.
    Each replaces the installed copy of the same name in place; its records, settings and data folder stay.
    `attention`, `speech` and `remote-voice` are the same versions and files as before. From here until step 5,
    `agent.skill` is not served.
@@ -110,8 +109,16 @@ The steps, in order (not run by the pull request that made this):
 
 ## Tests
 
-`pytest assistant/tests` runs the assistant's own suite, on its own (core's is `pytest tests`; plain `pytest` runs
-both). `assistant/tests/conftest.py` installs these plugins from `assistant/plugins` on every hub a test makes,
-after core's own, as `plugin.install` does. The tests use core's test helpers (`tests/`), such as
-`tests/door_rig.py` and `tests/chrome.py`; the stand-in engines are in `assistant/tests/plugins`, and the memory
-benchmark is `assistant/tests/stress/memory.py`.
+The tests start real Rook hubs and use Rook's own test helpers, so they need a Rook checkout at a version without
+the house agent in core (Rook's split/assistant-out branch or later):
+
+```
+ROOK_CHECKOUT=/path/to/rook pytest
+```
+
+Without ROOK_CHECKOUT they look for a `rook` folder beside this one.
+
+## History
+
+These plugins were built inside Rook (hub/rook_hub/defaults/agents and the others) until 18 December 2026. This
+repository's history starts where they moved out; their earlier history is in Bake-Ware/rook.
